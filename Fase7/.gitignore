@@ -8,5 +8,4 @@ jenkins/publicacao/*
 !jenkins/publicacao/.gitignore
 
 infra/.env
-evidencias/seguranca/*.pcap*
 infra/certs/

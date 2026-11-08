@@ -193,9 +193,9 @@ As capturas foram armazenadas em `evidencias/seguranca/` e preparadas para versi
 - [HTTP sem TLS — http_sem_tls.pcap](evidencias/seguranca/http_sem_tls.pcap) — captura HTTP sem criptografia, demonstrando a exposição do JWT no cabeçalho Authorization.
 - [HTTPS com TLS 1.3 — https_com_tls.pcap](evidencias/seguranca/https_com_tls.pcap) — captura HTTPS demonstrando o tráfego cifrado.
 
-A captura HTTP contém credenciais antigas utilizadas nos testes. Antes do versionamento, o segredo JWT e a senha do serviço foram alterados no ambiente original.
+A captura HTTP contém, em texto claro, a senha do corpo do `POST /auth/login` e dois JWTs completos. Esses valores são inertes fora do ambiente em que foram capturados: o `.env` nunca foi versionado e o `Fase7/infra/scripts/gerar-ambiente.ps1` gera `JWT_SECRET`, senha do cliente e senha do certificado com `RandomNumberGenerator` a cada clone, então nenhuma outra instalação aceita o JWT ou a senha da captura. O repositório é privado, com acesso restrito à equipe.
 
-Após a atualização dos contêineres, foram realizados dois testes de validação:
+No ambiente original o segredo e a senha também foram substituídos e os contêineres reiniciados, com dois testes de validação:
 
 | Teste de segurança | Resultado |
 |---|---|
@@ -203,8 +203,6 @@ Após a atualização dos contêineres, foram realizados dois testes de validaç
 | Tentativa de login com a senha antiga capturada | 401 Unauthorized |
 
 Esses resultados confirmam que as credenciais antigas não são mais aceitas pelo ambiente original atualizado. As credenciais presentes no PCAP não devem ser reutilizadas em outros ambientes.
-
-Antes de publicar as capturas em um repositório público, deve-se confirmar que essas credenciais não permanecem válidas em outras instalações do projeto.
 
 As capturas de tela destinadas à entrega ocultam os valores completos dos tokens e não expõem as senhas.
 

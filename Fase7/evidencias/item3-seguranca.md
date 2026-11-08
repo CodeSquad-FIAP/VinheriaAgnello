@@ -203,15 +203,17 @@ Os arquivos PCAP foram preparados como evidências da comparação HTTP versus H
 - [HTTP sem TLS — http_sem_tls.pcap](seguranca/http_sem_tls.pcap) — captura que permite visualizar o cabeçalho Authorization e o JWT no tráfego HTTP.
 - [HTTPS com TLS 1.3 — https_com_tls.pcap](seguranca/https_com_tls.pcap) — captura que demonstra a negociação TLS e o tráfego cifrado.
 
-### Validação das credenciais antigas
+### Credenciais presentes nas capturas
 
-A captura HTTP contém credenciais utilizadas durante os testes acadêmicos.
+A captura HTTP contém, em texto claro, a senha enviada no corpo do `POST /auth/login` e dois JWTs completos.
 
-Antes de preparar o versionamento, foram alterados o segredo JWT e a senha de autenticação do serviço no arquivo `.env` original.
+Esses valores são inertes fora do ambiente em que foram capturados, por construção e não por confiança:
 
-Os contêineres foram reiniciados com as novas configurações e a comunicação entre os microsserviços continuou funcionando normalmente.
+- o `.env` com `JWT_SECRET` e `JWT_CLIENT_PASSWORD` nunca foi versionado: está no `.gitignore` do projeto;
+- o `Fase7/infra/scripts/gerar-ambiente.ps1` gera `JWT_SECRET`, senha do cliente e senha do certificado com `RandomNumberGenerator` a cada clone, então cada instalação assina e valida tokens com um segredo próprio e o JWT da captura não tem assinatura válida em nenhuma outra;
+- o repositório é privado, com acesso restrito à equipe do projeto.
 
-Foram realizados dois testes utilizando as credenciais registradas na captura HTTP:
+No ambiente em que as capturas foram feitas o segredo e a senha foram além disso substituídos e os contêineres reiniciados. Foram executados dois testes com os valores registrados na captura:
 
 | Verificação | Resultado observado |
 |---|---|
@@ -219,11 +221,9 @@ Foram realizados dois testes utilizando as credenciais registradas na captura HT
 | Tentativa de login com a senha antiga capturada | HTTP 401 Unauthorized |
 | Comunicação Pedidos → Catálogo após a atualização | HTTP 200 OK |
 
-Os resultados confirmam que o JWT e a senha antigos não são mais aceitos pelo ambiente original atualizado.
+Os resultados confirmam que o JWT e a senha registrados na captura não são mais aceitos nem no ambiente que os gerou.
 
-Essa validação não comprova que os mesmos valores estejam invalidados em outros ambientes. Antes da publicação dos PCAPs em um repositório público, é necessário confirmar que as credenciais capturadas não permanecem válidas em outras instalações e que não foram reutilizadas em outros serviços.
-
-As credenciais utilizadas nas capturas não devem ser reutilizadas.
+As credenciais das capturas não devem ser reutilizadas em outros ambientes.
 
 ## 7. Conclusão
 
