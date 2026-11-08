@@ -65,19 +65,60 @@ docker compose -f .\Fase7\infra\docker-compose.yml --env-file .\Fase7\infra\.env
 
 As credenciais e a chave privada são mantidas fora do versionamento.
 
-### Validação da configuração
+### Validação em clone limpo
 
-Foi realizado um teste em uma cópia recém-clonada do repositório, com os arquivos novos de configuração copiados para essa cópia, antes de serem versionados.
+O procedimento foi validado num clone novo do repositório (`git clone`, sem copiar nenhum arquivo à mão), em 08/11/2026:
 
-O script gerou o `.env` e os certificados automaticamente.
+```powershell
+git clone https://github.com/CodeSquad-FIAP/VinheriaAgnello.git
+cd VinheriaAgnello
+.\Fase7\infra\scripts\gerar-ambiente.ps1
+```
 
-A extensão SAN do certificado foi verificada com o `certutil`, confirmando:
+Saída do script:
 
-`DNS=catalogo.vinheria.local`
+```
+Ambiente configurado com sucesso!
+Credenciais e certificado HTTPS gerados.
+Certificado para: catalogo.vinheria.local
+```
 
-A infraestrutura foi iniciada no Docker com sucesso, e a integração Pedidos → Catálogo retornou HTTP 200 utilizando JWT e HTTPS.
+Arquivos gerados: `Fase7/infra/.env` (LF, sem BOM) e `Fase7/infra/certs/catalogo.{pfx,crt}`. O certificado foi conferido com `certutil -dump`:
 
-A validação definitiva de um clone contendo todos os arquivos diretamente do GitHub deve ser realizada após o commit e o push.
+```
+NotBefore: 07/11/2026 22:42
+NotAfter: 07/11/2027 22:52
+Nome DNS=catalogo.vinheria.local
+```
+
+Com o Docker Desktop em execução:
+
+```powershell
+docker compose -f .\Fase7\infra\docker-compose.yml --env-file .\Fase7\infra\.env up -d --build dns catalogo pedidos cliente
+```
+
+Os quatro contêineres (`vinheria-dns`, `vinheria-catalogo`, `vinheria-pedidos`, `vinheria-cliente`) subiram sem ajuste manual. A verificação de DNS de dentro da rede:
+
+```
+docker exec vinheria-cliente getent hosts catalogo.vinheria.local
+172.28.0.10       catalogo.vinheria.local
+```
+
+Os testes de autenticação da seção 4 e a integração Pedidos → Catálogo foram repetidos nesse clone e retornaram 401 sem token, 200 com JWT e 200 na rota `/pedidos`, com o Catálogo atendido em `https://catalogo.vinheria.local:8443`.
+
+A negociação TLS foi confirmada de dentro da rede:
+
+```
+docker run --rm --network vinheria-net --dns 172.28.0.53 alpine:latest \
+  sh -c "apk add --no-cache openssl >/dev/null; echo | openssl s_client -connect catalogo.vinheria.local:8443 -servername catalogo.vinheria.local"
+
+subject=CN=catalogo.vinheria.local
+issuer=CN=catalogo.vinheria.local
+New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384
+Protocol: TLSv1.3
+```
+
+Ou seja, o certificado gerado localmente é aceito pelo serviço de Pedidos e a comunicação entre os microsserviços ocorre em TLS 1.3.
 
 ## 4. Testes de autenticação
 

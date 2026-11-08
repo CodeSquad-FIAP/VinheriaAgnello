@@ -103,7 +103,9 @@ Com o Docker Desktop em execução, iniciar os serviços:
 docker compose -f .\Fase7\infra\docker-compose.yml --env-file .\Fase7\infra\.env up -d --build dns catalogo pedidos cliente
 ```
 
-O `.env.example` é versionado como referência; o `.env` real e os certificados privados são gerados localmente e não devem ser enviados ao GitHub. Para o procedimento de verificação 401/200 e a comparação HTTP/HTTPS, consulte o [documento do Item 3](evidencias/item3-seguranca.md).
+O `.env.example` é versionado como referência; o `.env` real e os certificados privados são gerados localmente e não devem ser enviados ao GitHub. Não copie o `.env.example` para `.env`: os valores precisam ser gerados pelo script, senão o compose para nos guards `${VAR:?...}`.
+
+Este procedimento foi validado em um clone limpo do repositório: script gerando `.env` e certificado com SAN, os quatro contêineres no ar, DNS resolvendo `catalogo.vinheria.local` e o par 401/200 respondendo. O log está em [Item 3 — Segurança](evidencias/item3-seguranca.md#validação-em-clone-limpo). Para o procedimento de verificação 401/200 e a comparação HTTP/HTTPS, consulte o mesmo documento.
 
 ### Comunicação REST
 
