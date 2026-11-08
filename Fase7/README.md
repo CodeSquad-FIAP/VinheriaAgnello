@@ -6,7 +6,7 @@ Entregáveis das atividades da fase 7:
 |---|---|---|
 | 1 | Serviços I — servidor DHCP e DNS | `infra/` (rede Docker, dnsmasq com DHCP + DNS) |
 | 2 | DevOps — repositório + pipeline Jenkins | `services/` (esqueleto dos 2 microsserviços), `jenkins/` (imagem, `Jenkinsfile`, pasta de publicação) |
-| 3 | Comunicação segura entre microsserviços — REST, JWT e Wireshark | `services/`, `infra/` e `evidencias/seguranca/` |
+| 3 | Comunicação segura entre microsserviços — REST, JWT e Wireshark | [Documentação do Item 3](evidencias/item3-seguranca.md), `services/` e `infra/` |
 
 ## Os dois microsserviços simulados
 
@@ -81,13 +81,29 @@ Evidências: `evidencias/item2-jenkins.md`.
 - `evidencias/jenkins-historico-builds.png` e `evidencias/jenkins-console-build2.png` — prints do Jenkins
 - `evidencias/prints/` — prints de cada etapa: `rede.png`, `dns.png`, `dhcp.png`, `chamada.png`, `publicacao.png`
 
-
-
 ## Item 3 — Comunicação segura entre microsserviços (HTTP + JWT + HTTPS)
+
+Documentação detalhada, contrato REST, comandos de teste e análise das capturas: [**Item 3 — Segurança**](evidencias/item3-seguranca.md).
 
 ### Objetivo
 
 Implementar autenticação JWT entre os microsserviços de Pedidos e Catálogo de Vinhos, demonstrando a comunicação REST e comparando o tráfego HTTP sem criptografia com HTTPS utilizando TLS 1.3.
+
+### Preparação do ambiente (Windows / PowerShell)
+
+Após clonar o repositório, na raiz do projeto, gerar o `.env` e os certificados autoassinados com SAN `catalogo.vinheria.local`:
+
+```powershell
+.\Fase7\infra\scripts\gerar-ambiente.ps1
+```
+
+Com o Docker Desktop em execução, iniciar os serviços:
+
+```powershell
+docker compose -f .\Fase7\infra\docker-compose.yml --env-file .\Fase7\infra\.env up -d --build dns catalogo pedidos cliente
+```
+
+O `.env.example` é versionado como referência; o `.env` real e os certificados privados são gerados localmente e não devem ser enviados ao GitHub. Para o procedimento de verificação 401/200 e a comparação HTTP/HTTPS, consulte o [documento do Item 3](evidencias/item3-seguranca.md).
 
 ### Comunicação REST
 
@@ -172,14 +188,25 @@ Entretanto, metadados como endereços IP, portas, horários e volume de tráfego
 
 ### Evidências
 
-As capturas foram armazenadas localmente em `evidencias/seguranca/`.
+As capturas foram armazenadas em `evidencias/seguranca/` e preparadas para versionamento como evidências acadêmicas.
 
-- `http_sem_tls.pcap` — captura HTTP sem criptografia.
-- `https_com_tls.pcap` — captura HTTPS com TLS 1.3.
+- [HTTP sem TLS — http_sem_tls.pcap](evidencias/seguranca/http_sem_tls.pcap) — captura HTTP sem criptografia, demonstrando a exposição do JWT no cabeçalho Authorization.
+- [HTTPS com TLS 1.3 — https_com_tls.pcap](evidencias/seguranca/https_com_tls.pcap) — captura HTTPS demonstrando o tráfego cifrado.
 
-Os arquivos PCAP podem conter informações sensíveis de teste e não devem ser publicados no repositório.
+A captura HTTP contém credenciais antigas utilizadas nos testes. Antes do versionamento, o segredo JWT e a senha do serviço foram alterados no ambiente original.
 
-As capturas de tela destinadas à entrega deverão ocultar senhas e valores completos dos tokens.
+Após a atualização dos contêineres, foram realizados dois testes de validação:
+
+| Teste de segurança | Resultado |
+|---|---|
+| Acesso à rota protegida com o JWT antigo capturado | 401 Unauthorized |
+| Tentativa de login com a senha antiga capturada | 401 Unauthorized |
+
+Esses resultados confirmam que as credenciais antigas não são mais aceitas pelo ambiente original atualizado. As credenciais presentes no PCAP não devem ser reutilizadas em outros ambientes.
+
+Antes de publicar as capturas em um repositório público, deve-se confirmar que essas credenciais não permanecem válidas em outras instalações do projeto.
+
+As capturas de tela destinadas à entrega ocultam os valores completos dos tokens e não expõem as senhas.
 
 ### Conclusão
 
@@ -190,8 +217,6 @@ Os testes confirmaram o bloqueio de acessos não autenticados com HTTP 401 e a a
 A comparação realizada no Wireshark demonstrou que o HTTP permite visualizar credenciais e tokens, enquanto o HTTPS com TLS 1.3 protege o conteúdo transmitido.
 
 Dessa forma, JWT e HTTPS cumprem funções complementares: o JWT permite autenticar e autorizar requisições, enquanto o TLS protege os dados durante o transporte.
-
-
 
 ### Evidências visuais — Item 3
 
