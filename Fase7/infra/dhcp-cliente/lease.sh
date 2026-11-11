@@ -13,6 +13,10 @@ ip link set eth0 up
 
 echo
 echo "== 3. Solicitando concessão ao servidor DHCP (DORA) =="
+if [ "${1:-}" = '--continuo' ]; then
+    # Sem -q: permanece em foreground e renova a concessão durante a execução.
+    exec udhcpc -i eth0 -n -t 5 -T 3 -f -s /scripts/udhcpc-hook.sh
+fi
 udhcpc -i eth0 -q -n -t 5 -T 3 -f -s /scripts/udhcpc-hook.sh
 
 echo

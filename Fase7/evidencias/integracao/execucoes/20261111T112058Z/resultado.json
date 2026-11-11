@@ -1,0 +1,42 @@
+﻿{
+    "execucao_utc":  "20261111T112058Z",
+    "resultado":  "PASSOU",
+    "reinicio_fisico_windows":  "PASSOU - boot Windows alterado e suite posterior aprovada",
+    "testes":  [
+                   {
+                       "id":  "01_rede_dns_dhcp",
+                       "requisito":  "1. Infraestrutura, DNS e DHCP",
+                       "status":  "PASSOU",
+                       "detalhes":  "DNS catalogo.vinheria.local -\u003e 172.28.0.10 [PASSOU]\nDNS pedidos.vinheria.local -\u003e 172.28.0.11 [PASSOU]\nDNS direto (servidor 172.28.0.53): 172.28.0.10\nPTR: pedidos.vinheria.local.\nCNAME: catalogo.vinheria.local. -\u003e 172.28.0.10\nDHCP: concessão real registrada pelo dnsmasq:\n1794439244 02:42:ac:1c:00:96 172.28.0.150 dhcp-cliente 01:02:42:ac:1c:00:96\nConcessão vigente; cliente .150 alcançável por ICMP.\nRede: 172.28.0.0/24 | gateway: 172.28.0.1\nDHCP: .150-.199 | IPAM dinâmico Docker: .224/27\nCatálogo/Pedidos: IP estático Docker; somente dhcp-cliente solicita DHCP.",
+                       "captura":  "execucoes/20261111T112058Z/capturas/01_rede_dns_dhcp.png"
+                   },
+                   {
+                       "id":  "02_servicos_rest",
+                       "requisito":  "2. Dois microsserviços e comunicação por nome",
+                       "status":  "PASSOU",
+                       "detalhes":  "GET http://catalogo.vinheria.local:8080/health -\u003e 200 / status=ok\nGET http://pedidos.vinheria.local:8080/health -\u003e 200 / status=ok\nGET http://pedidos.vinheria.local:8080/pedidos -\u003e 200\nPedidos -\u003e Catálogo: REST + JWT + HTTPS, certificado validado.\n{\n  \"url\": \"https://catalogo.vinheria.local:8443\",\n  \"resolvido_por_dns\": \"172.28.0.10\",\n  \"vinhos_disponiveis\": 4\n}\nPedidos retornados: 2",
+                       "captura":  "execucoes/20261111T112058Z/capturas/02_servicos_rest.png"
+                   },
+                   {
+                       "id":  "03_autenticacao",
+                       "requisito":  "3. Autenticação: sem token 401 / com token 200",
+                       "status":  "PASSOU",
+                       "detalhes":  "GET /vinhos sem token -\u003e 401 [PASSOU]\nGET /vinhos/1 sem token -\u003e 401 [PASSOU]\nGET /vinhos com token inválido -\u003e 401 [PASSOU]\nPOST /auth/login com senha incorreta -\u003e 401 [PASSOU]\nPOST /auth/login com credenciais válidas -\u003e 200 [PASSOU]\nGET /vinhos com JWT válido -\u003e 200 / 4 vinhos [PASSOU]\nGET /vinhos/1 com JWT válido -\u003e 200 [PASSOU]\nTLS: confiança explícita no certificado; sem bypass de validação.\nValores de senha e token não são gravados nas evidências.",
+                       "captura":  "execucoes/20261111T112058Z/capturas/03_autenticacao.png"
+                   },
+                   {
+                       "id":  "04_jenkins_deploy",
+                       "requisito":  "4. Git, Jenkins, build e publicação",
+                       "status":  "PASSOU",
+                       "detalhes":  "Git interno: git://repositorio/vinheria.git\nCommit main: 98099bd3e7bcbece42b5b30bd27d992a7e04046b\nJenkins vinheria-pipeline #1: SUCCESS\nBuild: dotnet publish Catálogo + Pedidos / Release\nArtefatos arquivados no Jenkins: 23\npublicacao/catalogo/Catalogo.Api.dll: 26624 bytes\nbuild=1 commit=98099bd data=2026-11-11 11:21:29\nSHA256 publicado = arquivado: b552f1af688e9c4bc3ff47996317de9385f6e7847ab544ae96ce4ddf50d7f3bc\npublicacao/pedidos/Pedidos.Api.dll: 18432 bytes\nbuild=1 commit=98099bd data=2026-11-11 11:21:29\nSHA256 publicado = arquivado: e4a55c5d1cf05296112c33496bf43307fa961a507e4bc4f3e0d3bdd794abac41",
+                       "captura":  "execucoes/20261111T112058Z/capturas/04_jenkins_deploy.png"
+                   },
+                   {
+                       "id":  "05_http_tls",
+                       "requisito":  "5. Segurança do transporte: HTTP versus TLS",
+                       "status":  "PASSOU",
+                       "detalhes":  "Análise com TShark (dissector do Wireshark); PCAPs anexados.\nHTTP /8080: cabeçalho sintético visível (não é token real):\nGET\t/vinhos\tBearer DEMONSTRACAO_SEM_VALOR\nHTTPS /8443: login e consulta reais, com certificado validado.\nTrecho da análise TLS:\n6\tTLSv1.3\tServer Hello, Change Cipher Spec, Application Data, Application Data, Application Data, Application Data\n8\tTLSv1.3\tChange Cipher Spec, Application Data\n9\tTLSv1.3\tApplication Data\n10\tTLSv1.3\tApplication Data\n12\tTLSv1.3\tApplication Data, Application Data\nFiltro http.request no PCAP TLS: 0 requisições legíveis.\nVarredura dos PCAPs: nenhuma senha/token real em texto claro.\nJWT assina; TLS cifra. IPs, portas e volume permanecem observáveis.",
+                       "captura":  "execucoes/20261111T112058Z/capturas/05_http_tls.png"
+                   }
+               ]
+}

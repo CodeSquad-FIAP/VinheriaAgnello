@@ -1,0 +1,11 @@
+{
+  "volumes_antes": [],
+  "observacao": "Projeto de auditoria novo, sem containers ou volumes preexistentes; imagens de build podem usar cache.",
+  "boot_windows_utc": "2026-11-11T00:24:46.5Z",
+  "volumes_apos_remocao": [],
+  "projeto": "vinheria-auditoria-final",
+  "inicio_utc": "2026-11-11T11:20:21.9263034Z",
+  "resultado": "PASSOU",
+  "execucao_utc": "20261111T112058Z",
+  "comando": "docker compose up -d --build"
+}

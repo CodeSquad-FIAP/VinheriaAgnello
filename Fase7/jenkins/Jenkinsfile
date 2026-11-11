@@ -21,6 +21,7 @@ pipeline {
                 sh '''#!/bin/sh
                     set -eu
                     echo "SDK: $(dotnet --version)"
+                    rm -rf out/catalogo out/pedidos
                     dotnet publish "$SERVICES_DIR/catalogo-api/Catalogo.Api.csproj" -c Release -o out/catalogo
                     dotnet publish "$SERVICES_DIR/pedidos-api/Pedidos.Api.csproj" -c Release -o out/pedidos
                     echo "artefatos gerados:"
@@ -39,8 +40,8 @@ pipeline {
                         rm -rf "$PUBLISH_DIR/$svc"
                         mkdir -p "$PUBLISH_DIR/$svc"
                         cp -R out/$svc/. "$PUBLISH_DIR/$svc"/
-                        printf 'servico=%s\\nbuild=%s\\ncommit=%s\\nbranch=%s\\ndata_hora=%s\\n' \\
-                            "$svc" "$BUILD_NUMBER" "$COMMIT" "${GIT_BRANCH:-main}" "$DIA_HORA" \\
+                        printf 'servico=%s\nbuild=%s\ncommit=%s\nbranch=%s\ndata_hora=%s\n' \
+                            "$svc" "$BUILD_NUMBER" "$COMMIT" "${GIT_BRANCH:-main}" "$DIA_HORA" \
                             > "$PUBLISH_DIR/$svc/BUILD_INFO.txt"
                         echo "publicado: $PUBLISH_DIR/$svc"
                     done
@@ -48,6 +49,7 @@ pipeline {
                     ls -l "$PUBLISH_DIR"/*/BUILD_INFO.txt
                     cat "$PUBLISH_DIR/pedidos/BUILD_INFO.txt"
                 '''
+                archiveArtifacts artifacts: 'out/**/*', fingerprint: true
             }
         }
     }

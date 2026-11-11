@@ -11,7 +11,7 @@ if (instance.getItem(nome) == null) {
     def job = instance.createProject(WorkflowJob, nome)
     job.description = 'Build e deploy dos microsserviços da Vinheria Agnello (Fase 7 — DevOps)'
     def scm = new GitSCM(
-        [new UserRemoteConfig('https://github.com/CodeSquad-FIAP/VinheriaAgnello.git', null, null, null)],
+        [new UserRemoteConfig(System.getenv('VINHERIA_GIT_URL') ?: 'https://github.com/CodeSquad-FIAP/VinheriaAgnello.git', null, null, null)],
         [new BranchSpec('*/main')],
         false, [], null, null, [])
     job.definition = new CpsScmFlowDefinition(scm, 'Fase7/jenkins/Jenkinsfile')
