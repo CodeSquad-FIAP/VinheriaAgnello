@@ -170,7 +170,9 @@ def pipeline():
     def queued():
         value = parsed(JENKINS + queue_path + 'api/json', jenkins=True)
         assert not value.get('cancelled'), 'Build cancelado'
-        assert 'executable' in value, 'Aguardando executor'
+        # A fila expõe "executable": null durante o quiet period (~5 s); testar a
+        # presença da chave estourava TypeError fora do eventually.
+        assert value.get('executable'), 'Aguardando executor'
         return value['executable']['number']
     number = eventually(queued, 180)
     build_url = JENKINS + f'/job/vinheria-pipeline/{number}/'

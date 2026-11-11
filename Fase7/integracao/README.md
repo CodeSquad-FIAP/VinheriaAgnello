@@ -26,6 +26,20 @@ docker compose run --rm testes
 
 Use somente o `docker-compose.yml` da raiz para executar este ambiente integrado.
 
+## Antes de subir: derrube o ambiente antigo
+
+Este compose usa a subnet `172.28.0.0/24` e publica `127.0.0.1:8080`. Os composes das fases anteriores
+(`Fase7/infra/docker-compose.yml` e `Fase7/jenkins/docker-compose.yml`) ocupam a mesma faixa e a mesma porta,
+com `container_name` fixo, então os dois ambientes não coexistem:
+
+```powershell
+docker compose -f Fase7/infra/docker-compose.yml down
+docker compose -f Fase7/jenkins/docker-compose.yml down
+```
+
+Com algum deles no ar, o `up` falha com `failed to allocate gateway (172.28.0.1): Address already in use` ou
+`port is already allocated` na 8080.
+
 ## O que a suíte comprova
 
 1. DNS direto, reverso e CNAME; IPs esperados; concessão DHCP vigente no dnsmasq, cliente alcançável e renovação contínua.
