@@ -1,0 +1,33 @@
+# Segredos e configuração local — nunca versionar
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+*.pem
+*.key
+*.jks
+*.keystore
+secrets.properties
+
+# Build e artefatos
+target/
+build/
+bin/
+obj/
+out/
+node_modules/
+__pycache__/
+*.class
+*.log
+
+# Arduino (gerado pelo Wokwi/arduino-cli)
+Arduino/VinheriaSensores/build/
+
+# IDE e sistema operacional
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+desktop.ini
