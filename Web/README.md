@@ -8,9 +8,7 @@ Aplicação web Java (Jakarta EE) com Servlets e JSP, construída com Maven e de
 
 ## Acesso
 
-**URL pública:** `http://34.74.234.182:8080`
-
-Para testar, cadastre um usuário na tela de cadastro ou use qualquer e-mail/senha já registrado.
+A instância de demonstração no Google Cloud foi desativada após a entrega da fase. Para rodar localmente, compile o WAR e publique no Tomcat 10 — instruções abaixo.
 
 ---
 
@@ -23,7 +21,7 @@ Para testar, cadastre um usuário na tela de cadastro ou use qualquer e-mail/sen
 | Zona | `us-east1-b` |
 | SO | Debian 12 |
 | Disco | 30 GB Standard (`pd-standard`) |
-| IP público | `34.74.234.182` |
+| IP público | liberado após a entrega |
 
 > A instância `e2-micro` em `us-east1`, `us-east4` ou `us-west1` é elegível ao **Always Free** do GCP — sem custo mensal.
 
