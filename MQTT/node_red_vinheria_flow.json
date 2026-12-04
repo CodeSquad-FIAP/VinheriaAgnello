@@ -149,7 +149,7 @@
         "id": "a0b1c2d3e4f50010",
         "type": "mqtt-broker",
         "name": "HiveMQ Cloud - CONFIGURAR",
-        "broker": "6a36d866d0dc4fffbace6eff6490dba4.s1.eu.hivemq.cloud",
+        "broker": "${HIVEMQ_HOST}",
         "port": "8883",
         "tls": "a0b1c2d3e4f50011",
         "clientid": "",
