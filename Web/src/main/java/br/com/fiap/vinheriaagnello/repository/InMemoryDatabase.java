@@ -43,8 +43,8 @@ public final class InMemoryDatabase {
 	// ambiente ADMIN_USER e ADMIN_PASSWORD_HASH estiverem definidas; em
 	// produção (APP_ENV=prod/production) a falta delas gera erro claro.
 	// Sem as variáveis, nenhum admin é semeado — cadastre-se pela tela
-	// de cadastro. ADMIN_PASSWORD_HASH aceita hash BCrypt ($2a$/$2b$,
-	// recomendado) ou SHA-256 em hexadecimal (legado, ver authenticate()).
+	// de cadastro. ADMIN_PASSWORD_HASH aceita hash BCrypt ($2a$,
+	// recomendado; $2b$ NÃO é aceito — jbcrypt 0.4 não entende essa revisão) ou SHA-256 em hexadecimal (legado, ver authenticate()).
 	private static void seed() {
 		String adminUser = System.getenv("ADMIN_USER");
 		String adminPasswordHash = System.getenv("ADMIN_PASSWORD_HASH");
@@ -88,6 +88,8 @@ public final class InMemoryDatabase {
 
 	/**
 	 * Gera um hash BCrypt da senha informada (salt aleatório, custo 12).
+	 * O hash gerado é {@code $2a$} (formato do jbcrypt 0.4) — o único
+	 * formato BCrypt aceito pelo login.
 	 * Também serve para gerar ADMIN_PASSWORD_HASH fora da aplicação.
 	 * Limitação conhecida do BCrypt: senhas com mais de 72 bytes são
 	 * truncadas antes do hash.
@@ -104,8 +106,9 @@ public final class InMemoryDatabase {
 	 *
 	 * Formatos aceitos para a credencial armazenada:
 	 * <ul>
-	 *   <li>BCrypt ({@code $2a$} ou {@code $2b$}, 60 caracteres) —
-	 *   recomendado. É o formato que {@link #upsertCredential(String, String)}
+	 *   <li>BCrypt ({@code $2a$}, 60 caracteres) —
+	 *   recomendado. {@code $2b$} NÃO é aceito (jbcrypt 0.4 não
+	 *   entende essa revisão; um hash $2b$ é recusado, sem HTTP 500). É o formato que {@link #upsertCredential(String, String)}
 	 *   grava para o cadastro e o formato recomendado para
 	 *   ADMIN_PASSWORD_HASH (ver README). Verificação com
 	 *   {@code BCrypt.checkpw} (tempo constante).</li>
@@ -136,8 +139,12 @@ public final class InMemoryDatabase {
 		return expected.equals(senha);
 	}
 
+	// Só $2a$ é aceito: o jbcrypt 0.4 não entende $2b$ (Invalid salt
+	// revision) e BCrypt.checkpw() lançaria HTTP 500 no login. Um hash
+	// $2b$ não casa aqui (nem como SHA-256) e cai na comparação direta,
+	// que é recusada — sem exceção.
 	static boolean isBcryptHash(String value) {
-		return value != null && value.matches("\\$2[ab]\\$\\d{2}\\$[./A-Za-z0-9]{53}");
+		return value != null && value.matches("\\$2a\\$\\d{2}\\$[./A-Za-z0-9]{53}");
 	}
 
 	static boolean isSha256Hex(String value) {

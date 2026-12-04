@@ -56,7 +56,7 @@ mvn package
 # copie target/vinheriaagnello.war para o Tomcat 10 e suba o serviço
 ```
 
-Login em **http://localhost:8080/vinheriaagnello/auth/login** (ou **http://localhost:8080/auth/login** se publicado como `ROOT.war`). O admin é semeado a partir de `ADMIN_USER`/`ADMIN_PASSWORD_HASH` (PR de segurança #4); sem as variáveis, nenhum admin é semeado — cadastre-se pela tela de cadastro. O hash é BCrypt (`$2a$`/`$2b$`, recomendado) ou SHA-256 em hexadecimal (64 caracteres, legado) — ver `Web/README.md`. Os dados são in-memory e se perdem ao reiniciar o Tomcat.
+Login em **http://localhost:8080/vinheriaagnello/auth/login** (ou **http://localhost:8080/auth/login** se publicado como `ROOT.war`). O admin é semeado a partir de `ADMIN_USER`/`ADMIN_PASSWORD_HASH` (PR de segurança #4); sem as variáveis, nenhum admin é semeado — cadastre-se pela tela de cadastro. O hash é BCrypt (`$2a$`, recomendado; `$2b$` não é aceito — o jbcrypt 0.4 não entende essa revisão) ou SHA-256 em hexadecimal (64 caracteres, legado) — ver `Web/README.md`. Os dados são in-memory e se perdem ao reiniciar o Tomcat.
 
 **App Android:** só camada de dados — **não** é um app testável como aplicativo. O `Mobile/` tem apenas a persistência local (Room: entidade, DAO e banco), sem telas, sem Repository/ViewModel. Testável apenas por compilação:
 
@@ -92,7 +92,7 @@ Copie o `.env.example` para `.env` e preencha no seu ambiente. `.env`, certifica
 
 Variáveis da aplicação web e do MQTT (definidas no ambiente, nunca no repositório):
 
-- `ADMIN_USER` / `ADMIN_PASSWORD_HASH` — login do administrador da Web. O hash é BCrypt (`$2a$`/`$2b$`, recomendado) ou SHA-256 em hexadecimal (64 caracteres, legado); gere com ferramenta externa — ver `Web/README.md`.
+- `ADMIN_USER` / `ADMIN_PASSWORD_HASH` — login do administrador da Web. O hash é BCrypt (`$2a$`, recomendado; `$2b$` não é aceito — o jbcrypt 0.4 não entende essa revisão) ou SHA-256 em hexadecimal (64 caracteres, legado); gere com ferramenta externa — ver `Web/README.md`.
 - `HIVEMQ_HOST` — endereço do broker HiveMQ usado pelo fluxo Node-RED (`MQTT/node_red_vinheria_flow.json`); defina no ambiente antes de importar o fluxo.
 
 ## Nota sobre os PCAPs da Fase 7 (PR #4)
