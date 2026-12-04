@@ -73,7 +73,13 @@ cd Mobile
 
 ## Configuração e segredos
 
-Nenhuma credencial real fica no repositório. Os arquivos de exemplo trazem apenas o formato esperado:
+Nenhuma credencial real fica no repositório. Os arquivos de exemplo trazem apenas o formato esperado.
+
+Para testar o login da loja localmente, defina as variáveis de ambiente `ADMIN_USER` e
+`ADMIN_PASSWORD_HASH` antes de rodar a aplicação (o hash deve ser gerado por ambiente;
+nunca versione senhas). Sem essas variáveis, nenhum administrador é semeado — cadastre-se
+pela tela de cadastro. Atenção: valores antigos que já estiveram versionados podem
+permanecer no histórico do git e precisam ser rotacionados, mesmo após esta correção.
 
 - `Fase7/infra/.env.example` — chaves JWT, cliente e certificado usadas pelo Docker Compose
 - `Web/src/VinheriaAgnello.Server/src/VinheriaAgnello.API/appsettings.json` — conexão e chaves de desenvolvimento
