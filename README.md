@@ -51,12 +51,12 @@ O executor deve terminar com código `0` e os cinco grupos de teste devem indica
 ```bash
 cd Web
 export ADMIN_USER=admin@agnello.com
-export ADMIN_PASSWORD_HASH=<hash SHA-256 hex da senha local>
+export ADMIN_PASSWORD_HASH=<hash BCrypt da senha local>
 mvn package
 # copie target/vinheriaagnello.war para o Tomcat 10 e suba o serviço
 ```
 
-Login em **http://localhost:8080/vinheriaagnello/auth/login** (ou **http://localhost:8080/auth/login** se publicado como `ROOT.war`). O admin é semeado a partir de `ADMIN_USER`/`ADMIN_PASSWORD_HASH` (PR de segurança #4); sem as variáveis, nenhum admin é semeado — cadastre-se pela tela de cadastro. O hash é SHA-256 em hexadecimal (64 caracteres), gerado com ferramenta externa — ver `Web/README.md`. Os dados são in-memory e se perdem ao reiniciar o Tomcat.
+Login em **http://localhost:8080/vinheriaagnello/auth/login** (ou **http://localhost:8080/auth/login** se publicado como `ROOT.war`). O admin é semeado a partir de `ADMIN_USER`/`ADMIN_PASSWORD_HASH` (PR de segurança #4); sem as variáveis, nenhum admin é semeado — cadastre-se pela tela de cadastro. O hash é BCrypt (`$2a$`/`$2b$`, recomendado) ou SHA-256 em hexadecimal (64 caracteres, legado) — ver `Web/README.md`. Os dados são in-memory e se perdem ao reiniciar o Tomcat.
 
 **App Android:** só camada de dados — **não** é um app testável como aplicativo. O `Mobile/` tem apenas a persistência local (Room: entidade, DAO e banco), sem telas, sem Repository/ViewModel. Testável apenas por compilação:
 
@@ -77,7 +77,13 @@ cd Mobile
 
 ## Configuração e segredos
 
-Nenhuma credencial real fica no repositório. Os arquivos de exemplo trazem apenas o formato esperado:
+Nenhuma credencial real fica no repositório. Os arquivos de exemplo trazem apenas o formato esperado.
+
+Para testar o login da loja localmente, defina as variáveis de ambiente `ADMIN_USER` e
+`ADMIN_PASSWORD_HASH` antes de rodar a aplicação (o hash deve ser gerado por ambiente;
+nunca versione senhas). Sem essas variáveis, nenhum administrador é semeado — cadastre-se
+pela tela de cadastro. Atenção: valores antigos que já estiveram versionados podem
+permanecer no histórico do git e precisam ser rotacionados, mesmo após esta correção.
 
 - `Fase7/infra/.env.example` — chaves JWT, cliente e certificado usadas pelo Docker Compose
 - `Web/src/VinheriaAgnello.Server/src/VinheriaAgnello.API/appsettings.json` — conexão e chaves de desenvolvimento
@@ -86,7 +92,7 @@ Copie o `.env.example` para `.env` e preencha no seu ambiente. `.env`, certifica
 
 Variáveis da aplicação web e do MQTT (definidas no ambiente, nunca no repositório):
 
-- `ADMIN_USER` / `ADMIN_PASSWORD_HASH` — login do administrador da Web. O hash é SHA-256 em hexadecimal (64 caracteres); gere com ferramenta externa, ex.: `printf '%s' 'sua-senha-local' | sha256sum`. Ver `Web/README.md`.
+- `ADMIN_USER` / `ADMIN_PASSWORD_HASH` — login do administrador da Web. O hash é BCrypt (`$2a$`/`$2b$`, recomendado) ou SHA-256 em hexadecimal (64 caracteres, legado); gere com ferramenta externa — ver `Web/README.md`.
 - `HIVEMQ_HOST` — endereço do broker HiveMQ usado pelo fluxo Node-RED (`MQTT/node_red_vinheria_flow.json`); defina no ambiente antes de importar o fluxo.
 
 ## Nota sobre os PCAPs da Fase 7 (PR #4)

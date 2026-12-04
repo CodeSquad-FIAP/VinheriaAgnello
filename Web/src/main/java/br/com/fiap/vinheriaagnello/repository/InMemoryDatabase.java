@@ -2,6 +2,7 @@ package br.com.fiap.vinheriaagnello.repository;
 
 import br.com.fiap.vinheriaagnello.model.Cliente;
 import br.com.fiap.vinheriaagnello.model.Vinho;
+import org.mindrot.jbcrypt.BCrypt;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
@@ -19,6 +20,9 @@ import java.util.concurrent.atomic.AtomicLong;
 public final class InMemoryDatabase {
 	public static final String SESSION_USER_ATTR = "user";
 
+	/** Custo do BCrypt (2^12 rodadas) usado ao gerar hashes novos. */
+	private static final int BCRYPT_COST = 12;
+
 	private static final AtomicLong CLIENTE_SEQ = new AtomicLong(1);
 	private static final AtomicLong VINHO_SEQ = new AtomicLong(1);
 
@@ -34,15 +38,25 @@ public final class InMemoryDatabase {
 	private InMemoryDatabase() {
 	}
 
-	// O seed NÃO foi alterado aqui de propósito: o provisionamento do admin
-	// via ADMIN_USER / ADMIN_PASSWORD_HASH é do PR de segurança #4, que
-	// passa a semear o admin só com essas variáveis definidas. Esta branch
-	// implementa apenas a verificação por hash em authenticate(), compatível
-	// com o valor que #4 guarda. Sem #4, o admin demo da main continua
-	// funcionando pelo caminho legado (ver authenticate()).
+	// Seed do PR de segurança #4 (fundido aqui): nenhuma credencial fica
+	// versionada neste arquivo. O admin só é semeado se as variáveis de
+	// ambiente ADMIN_USER e ADMIN_PASSWORD_HASH estiverem definidas; em
+	// produção (APP_ENV=prod/production) a falta delas gera erro claro.
+	// Sem as variáveis, nenhum admin é semeado — cadastre-se pela tela
+	// de cadastro. ADMIN_PASSWORD_HASH aceita hash BCrypt ($2a$/$2b$,
+	// recomendado) ou SHA-256 em hexadecimal (legado, ver authenticate()).
 	private static void seed() {
-		Cliente admin = createCliente("Admin", "admin@agnello.com");
-		CREDENTIALS.put(admin.getEmail(), "admin");
+		String adminUser = System.getenv("ADMIN_USER");
+		String adminPasswordHash = System.getenv("ADMIN_PASSWORD_HASH");
+		if (adminUser != null && !adminUser.isBlank()
+				&& adminPasswordHash != null && !adminPasswordHash.isBlank()) {
+			Cliente admin = createCliente("Admin", adminUser);
+			CREDENTIALS.put(admin.getEmail(), adminPasswordHash);
+		} else if ("prod".equalsIgnoreCase(System.getenv("APP_ENV"))
+				|| "production".equalsIgnoreCase(System.getenv("APP_ENV"))) {
+			throw new IllegalStateException(
+					"ADMIN_USER e ADMIN_PASSWORD_HASH sao obrigatorios em producao e nao foram definidos.");
+		}
 
 		createVinho("Brunello di Montalcino", "Tinto", "Toscana, IT", new BigDecimal("429.00"));
 		createVinho("Chardonnay Reserva", "Branco", "Mendoza, AR", new BigDecimal("145.00"));
@@ -63,8 +77,26 @@ public final class InMemoryDatabase {
 		return CLIENTES.stream().filter(c -> c.getEmail().equalsIgnoreCase(email)).findFirst();
 	}
 
+	/**
+	 * Grava a credencial já como hash BCrypt (com salt, custo 12): a senha
+	 * em texto claro nunca é armazenada. Usado pela tela de cadastro
+	 * (ClienteCadastroServlet). Ver {@link #hashPassword(String)}.
+	 */
 	public static void upsertCredential(String email, String senha) {
-		CREDENTIALS.put(email, senha);
+		CREDENTIALS.put(email, hashPassword(senha));
+	}
+
+	/**
+	 * Gera um hash BCrypt da senha informada (salt aleatório, custo 12).
+	 * Também serve para gerar ADMIN_PASSWORD_HASH fora da aplicação.
+	 * Limitação conhecida do BCrypt: senhas com mais de 72 bytes são
+	 * truncadas antes do hash.
+	 */
+	public static String hashPassword(String senha) {
+		if (senha == null || senha.isBlank()) {
+			throw new IllegalArgumentException("senha não pode ser vazia");
+		}
+		return BCrypt.hashpw(senha, BCrypt.gensalt(BCRYPT_COST));
 	}
 
 	/**
@@ -72,35 +104,40 @@ public final class InMemoryDatabase {
 	 *
 	 * Formatos aceitos para a credencial armazenada:
 	 * <ul>
-	 *   <li>SHA-256 em hexadecimal (64 caracteres): é o formato de
-	 *   ADMIN_PASSWORD_HASH (ver README). A senha informada passa por
-	 *   SHA-256 e a comparação usa MessageDigest.isEqual (tempo constante).
-	 *   Gere o hash com ferramenta externa, ex.:
+	 *   <li>BCrypt ({@code $2a$} ou {@code $2b$}, 60 caracteres) —
+	 *   recomendado. É o formato que {@link #upsertCredential(String, String)}
+	 *   grava para o cadastro e o formato recomendado para
+	 *   ADMIN_PASSWORD_HASH (ver README). Verificação com
+	 *   {@code BCrypt.checkpw} (tempo constante).</li>
+	 *   <li>SHA-256 em hexadecimal (64 caracteres) — legado, mantido para
+	 *   compatibilidade de migração: quem já gerou ADMIN_PASSWORD_HASH
+	 *   como SHA-256 continua logando sem trocar nada. A senha informada
+	 *   passa por SHA-256 e a comparação usa MessageDigest.isEqual
+	 *   (tempo constante). Para migrar, gere um hash BCrypt e troque a
+	 *   variável de ambiente. Gere o SHA-256 com ferramenta externa, ex.:
 	 *   {@code printf '%s' 'sua-senha-local' | sha256sum}</li>
-	 *   <li>Qualquer outro valor: comparação direta (caminho legado). É o
-	 *   caso do seed atual da main (senha demo em texto claro) e das senhas
-	 *   criadas pela tela de cadastro (upsertCredential), que ainda grava
-	 *   texto claro — ver pendências no PR.</li>
+	 *   <li>Qualquer outro valor: comparação direta (caminho legado).
+	 *   Nenhuma credencial nova é gravada assim — só existe para
+	 *   credenciais semeadas antes desta mudança.</li>
 	 * </ul>
-	 *
-	 * Hashes BCrypt ({@code $2a$}/{@code $2b$}...) NÃO são aceitos por esta
-	 * implementação: o pom.xml não tem biblioteca BCrypt e nenhuma foi
-	 * adicionada aqui. Gere ADMIN_PASSWORD_HASH como SHA-256 hex conforme
-	 * o README. Suporte a BCrypt é melhoria futura (exige dependência).
-	 * SHA-256 sem salt não é tão resistente quanto BCrypt; é o compromisso
-	 * documentado para não introduzir dependência sem verificar o build —
-	 * e é estritamente melhor que a comparação em texto claro anterior.
 	 */
 	public static boolean authenticate(String email, String senha) {
 		if (email == null || senha == null) return false;
 		String expected = CREDENTIALS.get(email);
 		if (expected == null) return false;
+		if (isBcryptHash(expected)) {
+			return BCrypt.checkpw(senha, expected);
+		}
 		if (isSha256Hex(expected)) {
 			return MessageDigest.isEqual(
 					sha256Hex(senha).getBytes(StandardCharsets.UTF_8),
 					expected.toLowerCase(Locale.ROOT).getBytes(StandardCharsets.UTF_8));
 		}
 		return expected.equals(senha);
+	}
+
+	static boolean isBcryptHash(String value) {
+		return value != null && value.matches("\\$2[ab]\\$\\d{2}\\$[./A-Za-z0-9]{53}");
 	}
 
 	static boolean isSha256Hex(String value) {

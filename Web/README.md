@@ -34,23 +34,24 @@ O admin é semeado a partir das variáveis de ambiente — sem nenhuma senha no 
 
 ```bash
 export ADMIN_USER=admin@agnello.com
-export ADMIN_PASSWORD_HASH=<hash SHA-256 hex da senha local>
+export ADMIN_PASSWORD_HASH=<hash BCrypt da senha local>
 ```
 
-Gere o hash com ferramenta externa (não versione o valor, nem a senha):
+Gere o hash BCrypt com ferramenta externa (não versione o valor, nem a senha):
 
 ```bash
-printf '%s' 'sua-senha-local' | sha256sum
-# use só os 64 caracteres hexadecimais na variável
+pip install bcrypt
+python3 -c "import bcrypt; print(bcrypt.hashpw(b'sua-senha-local', bcrypt.gensalt(rounds=12)).decode())"
+# use a saída completa ($2b$..., 60 caracteres) na variável
 ```
 
-Formato obrigatório: **SHA-256 em hexadecimal minúsculo (64 caracteres)**. Hashes BCrypt (`$2a$`/`$2b$`...) **não** são aceitos — o `pom.xml` não tem biblioteca BCrypt e nenhuma foi adicionada; a verificação por hash em `InMemoryDatabase.authenticate()` aceita SHA-256 hex (comparação em tempo constante) e mantém compatibilidade com credenciais legadas em texto claro (seed atual e cadastro). Sem as variáveis, após #4 nenhum admin é semeado — cadastre-se pela tela de cadastro.
+Formatos aceitos: **BCrypt (`$2a$`/`$2b$`, 60 caracteres) — recomendado** — ou **SHA-256 em hexadecimal minúsculo (64 caracteres) — legado**, mantido para compatibilidade de migração: quem já gerou `ADMIN_PASSWORD_HASH` como SHA-256 continua logando sem trocar nada. Para migrar para BCrypt, gere um hash novo e troque a variável. A verificação em `InMemoryDatabase.authenticate()` aceita os dois formatos (BCrypt com `checkpw`; SHA-256 com comparação em tempo constante) e o cadastro pela tela já grava as senhas como BCrypt. O SHA-256 legado pode ser gerado com `printf '%s' 'sua-senha-local' | sha256sum` (use só os 64 caracteres hexadecimais). Sem as variáveis, após #4 nenhum admin é semeado — cadastre-se pela tela de cadastro.
 
 Passe as variáveis ao Tomcat antes de subir (ou grave-as em `$CATALINA_HOME/bin/setenv.sh`):
 
 ```bash
 export ADMIN_USER=admin@agnello.com
-export ADMIN_PASSWORD_HASH=<hash SHA-256 hex>
+export ADMIN_PASSWORD_HASH=<hash BCrypt>
 $CATALINA_HOME/bin/startup.sh
 ```
 

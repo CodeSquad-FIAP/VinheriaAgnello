@@ -25,7 +25,7 @@
       <section class="bg-white border border-sand-200 rounded-sm shadow-sm p-6 md:p-8">
         <span class="text-wine-700 tracking-widest uppercase text-[10px] md:text-xs font-semibold mb-2 block">Acesso</span>
         <h2 class="font-serif text-3xl text-stone-900 mb-2">Entrar</h2>
-        <p class="text-sm text-stone-500 mb-6">Use <strong>admin@agnello.com</strong> / <strong>admin</strong> para testar.</p>
+        <p class="text-sm text-stone-500 mb-6">Entre com o e-mail e a senha da sua conta.</p>
 
         <c:if test="${not empty error}">
           <div class="mb-6 p-4 rounded-sm bg-red-50 text-red-800 text-sm border border-red-200">${error}</div>
