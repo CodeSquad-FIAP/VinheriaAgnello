@@ -12,6 +12,86 @@ A instância de demonstração no Google Cloud foi desativada após a entrega da
 
 ---
 
+## Como rodar localmente
+
+### Pré-requisitos
+
+- Java 17 (`java -version` deve mostrar 17.x)
+- Maven
+- Tomcat 10 (10.1.x)
+
+### 1. Build
+
+```bash
+cd Web
+mvn package
+# gera target/vinheriaagnello.war
+```
+
+### 2. Login do administrador (variáveis de ambiente)
+
+O admin é semeado a partir das variáveis de ambiente — sem nenhuma senha no código. **Isso depende do PR de segurança #4** (`fix/seguranca-linkedin`), que faz o `seed()` ler as variáveis; sem #4, vale o admin demo da `main` (senha em texto claro no código, a ser removida por #4).
+
+```bash
+export ADMIN_USER=admin@agnello.com
+export ADMIN_PASSWORD_HASH=<hash SHA-256 hex da senha local>
+```
+
+Gere o hash com ferramenta externa (não versione o valor, nem a senha):
+
+```bash
+printf '%s' 'sua-senha-local' | sha256sum
+# use só os 64 caracteres hexadecimais na variável
+```
+
+Formato obrigatório: **SHA-256 em hexadecimal minúsculo (64 caracteres)**. Hashes BCrypt (`$2a$`/`$2b$`...) **não** são aceitos — o `pom.xml` não tem biblioteca BCrypt e nenhuma foi adicionada; a verificação por hash em `InMemoryDatabase.authenticate()` aceita SHA-256 hex (comparação em tempo constante) e mantém compatibilidade com credenciais legadas em texto claro (seed atual e cadastro). Sem as variáveis, após #4 nenhum admin é semeado — cadastre-se pela tela de cadastro.
+
+Passe as variáveis ao Tomcat antes de subir (ou grave-as em `$CATALINA_HOME/bin/setenv.sh`):
+
+```bash
+export ADMIN_USER=admin@agnello.com
+export ADMIN_PASSWORD_HASH=<hash SHA-256 hex>
+$CATALINA_HOME/bin/startup.sh
+```
+
+### 3. Deploy no Tomcat 10
+
+```bash
+# WAR com o nome da aplicação (URL /vinheriaagnello/):
+cp target/vinheriaagnello.war $CATALINA_HOME/webapps/
+$CATALINA_HOME/bin/startup.sh
+```
+
+Acesse **http://localhost:8080/vinheriaagnello/** — o Tomcat redireciona `/` para `/auth/login` (HTTP 302, comportamento esperado). A tela de login é **http://localhost:8080/vinheriaagnello/auth/login**.
+
+Para servir na raiz (URL `/auth/login` direto), publique como `ROOT.war`:
+
+```bash
+$CATALINA_HOME/bin/shutdown.sh
+rm -rf $CATALINA_HOME/webapps/ROOT $CATALINA_HOME/webapps/ROOT.war
+cp target/vinheriaagnello.war $CATALINA_HOME/webapps/ROOT.war
+$CATALINA_HOME/bin/startup.sh
+# login em http://localhost:8080/auth/login
+```
+
+### 4. MQTT / Node-RED (opcional)
+
+O fluxo `MQTT/node_red_vinheria_flow.json` usa `${HIVEMQ_HOST}` como endereço do broker (trocado pelo PR #4). Defina no ambiente **antes** de importar o fluxo no Node-RED:
+
+```bash
+export HIVEMQ_HOST=<host do broker HiveMQ>
+```
+
+O teste local da Web não precisa de MQTT.
+
+### Observações do ambiente local
+
+- O armazenamento de dados é **in-memory** (`InMemoryDatabase.java`) — os dados são perdidos ao reiniciar o Tomcat. Isso é esperado para o escopo do projeto.
+- O Tomcat redireciona `/` para `/auth/login` via `RootRedirectServlet` — o HTTP 302 ao acessar a raiz é comportamento correto.
+- O app Android (`Mobile/`) é só camada de dados (Room) — sem UI. Não é um app testável como aplicativo; testável apenas por compilação (`./gradlew assembleDebug`). Ver `Mobile/README.md` e o README da raiz.
+
+---
+
 ## Infraestrutura — Google Cloud Compute Engine
 
 | Item | Valor |
