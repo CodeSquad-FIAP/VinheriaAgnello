@@ -34,3 +34,6 @@ A proteção TLS demonstrada cobre **Pedidos → Catálogo**. Cliente → Pedido
 
 As imagens são capturas padronizadas de relatórios de testes reais. Os PCAPs novos demonstram HTTP com cabeçalho sintético e HTTPS com autenticação real cifrada. Eles podem ser abertos no Wireshark; a análise automatizada usa TShark.
 
+## Nota sobre os PCAPs de evidência (PR #4)
+
+Os arquivos `.pcap` estáticos de evidência (`Fase7/evidencias/seguranca/http_sem_tls.pcap` e `https_com_tls.pcap`) foram removidos no PR de segurança #4 por conterem credenciais em texto claro. Os testes automatizados **não** dependem deles: o `Fase7/integracao/testes/testar.py` gera os próprios PCAPs (`http_demo.pcap` e `https_tls.pcap`) a cada execução, via `tcpdump`, e os analisa com TShark. Os trechos desta documentação e da matriz de evidências que citam os PCAPs apagados como evidência anexada ficam desatualizados após o merge do #4, até que novos PCAPs sanitizados sejam gerados ou os textos ajustados.
